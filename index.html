@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Brain PT — ECU Wellness (Offline)</title>
+<style>
+  :root{
+    /* ECU brand colors (hex) */
+    --ecuPurple:#592A8A;
+    --ecuGold:#FEC923;
+
+    --bg0:#070b18;
+    --bg1:#0b1230;
+    --card:#121b3a;
+    --line:rgba(255,255,255,.12);
+    --ink:#eaf0ff;
+    --muted:rgba(234,240,255,.72);
+    --muted2:rgba(234,240,255,.55);
+
+    --radius:18px;
+    --radius2:24px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(900px 650px at 20% 10%, rgba(89,42,138,.22), transparent 60%),
+      radial-gradient(900px 650px at 85% 15%, rgba(254,201,35,.14), transparent 55%),
+      linear-gradient(180deg, var(--bg0), var(--bg1));
+    overflow-x:hidden;
+    padding-bottom:64px;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:22px 16px 40px;}
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:280px;}
+  .logo{
+    width:42px;height:42px;border-radius:16px;
+    background:linear-gradient(135deg, rgba(89,42,138,.95), rgba(254,201,35,.85));
+    box-shadow:0 10px 24px rgba(0,0,0,.45);
+  }
+  h1{margin:0;font-size:18px;line-height:1.15;letter-spacing:.2px}
+  .sub{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .topActions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  button{
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.06);
+    color:var(--ink);
+    padding:10px 14px;
+    border-radius:14px;
+    cursor:pointer;
+    transition:transform .12s ease, background .12s ease, border-color .12s ease;
+    font-weight:800; letter-spacing:.12px;
+    user-select:none;
+  }
+  button:hover{transform:translateY(-1px); background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.20);}
+  button:active{transform:translateY(0px) scale(.99);}
+  .primary{
+    border:1px solid rgba(89,42,138,.55);
+    background:linear-gradient(135deg, rgba(89,42,138,.22), rgba(254,201,35,.10));
+  }
+  .danger{
+    border:1px solid rgba(255,107,138,.45);
+    background:rgba(255,107,138,.08);
+  }
+  .ghost{background:transparent}
+
+  .stepbar{
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    padding:12px 12px;
+    border:1px solid var(--line);
+    border-radius:var(--radius2);
+    background:rgba(255,255,255,.05);
+    margin: 12px 0 16px;
+  }
+  .step{
+    flex:1;min-width:210px;
+    display:flex;gap:10px;align-items:center;
+    padding:10px 12px;border-radius:16px;border:1px solid transparent;
+    background:rgba(255,255,255,.04);
+    cursor:pointer;
+  }
+  .step.active{border-color: rgba(254,201,35,.35); background:rgba(89,42,138,.10);}
+  .num{
+    width:28px;height:28px;border-radius:10px;
+    display:grid;place-items:center;
+    border:1px solid var(--line); color:var(--muted);
+    font-size:12px;flex:0 0 auto;
+  }
+  .step.active .num{border-color: rgba(254,201,35,.55); color:var(--ink);}
+  .label b{display:block;font-size:12px;letter-spacing:.2px}
+  .label span{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .grid{display:grid;grid-template-columns: 1.15fr .85fr;gap:16px;}
+  @media (max-width: 920px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    border:1px solid var(--line);
+    background:rgba(18,27,58,.65);
+    border-radius:var(--radius2);
+    padding:16px;
+  }
+  .card h2{margin:0 0 6px;font-size:16px;letter-spacing:.2px}
+  .card p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.45}
+  .footerNote{margin-top:12px;font-size:12px;color:var(--muted2);line-height:1.45}
+  .hr{height:1px;background:rgba(255,255,255,.10);margin:12px 0}
+
+  .kv{
+    display:flex;gap:10px;align-items:center;justify-content:space-between;
+    padding:12px;border-radius:16px;border:1px solid var(--line); background:rgba(255,255,255,.04);
+    margin-bottom:10px;
+  }
+  .left{display:flex;gap:10px;align-items:center;min-width:0}
+  .icon{
+    width:32px;height:32px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(0,0,0,.20);
+    display:grid;place-items:center;
+    font-size:14px;flex:0 0 auto;
+  }
+  .name{font-weight:900;font-size:13px;letter-spacing:.15px;white-space:nowrap}
+  .val{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:34px;text-align:right}
+  input[type="range"]{width:min(420px, 58vw); accent-color: var(--ecuGold);}
+
+  select, textarea, input[type="text"]{
+    width:100%;
+    padding:12px 12px;
+    border-radius:16px;
+    border:1px solid var(--line);
+    background:rgba(10,16,40,.55);
+    color:var(--ink);
+    font-weight:800;
+    outline:none;
+  }
+  textarea{min-height:90px; resize:vertical; font-weight:650; line-height:1.35; color:rgba(234,240,255,.92)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:7px 10px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);
+    color:var(--muted);
+    font-size:12px;white-space:nowrap;
+  }
+  .bigTimer{
+    font-family:var(--mono);
+    font-weight:950;
+    font-size:48px;
+    letter-spacing:1px;
+    padding:10px 16px;
+    border-radius:22px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(0,0,0,.25);
+    min-width: 180px;
+    text-align:center;
+  }
+  .timerHint{font-size:12px;color:var(--muted2);margin-top:6px}
+
+  .cards{display:grid;grid-template-columns: 1fr;gap:10px;margin-top:12px;}
+  .stepCard{
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.04);
+    border-radius:18px;
+    padding:12px;
+    display:flex;gap:10px;align-items:flex-start;
+    cursor:pointer;
+    transition:transform .10s ease, background .12s ease, border-color .12s ease;
+  }
+  .stepCard:hover{transform:translateY(-1px); background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.18);}
+  .badge{
+    width:26px;height:26px;border-radius:10px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(0,0,0,.22);
+    display:grid;place-items:center;
+    font-family:var(--mono);font-size:12px;color:var(--muted);
+    flex:0 0 auto;
+    margin-top:1px;
+  }
+  .stepText{min-width:0}
+  .stepText b{display:block;font-size:13px;letter-spacing:.1px}
+  .stepText span{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+
+  .mini{display:flex;flex-direction:column;gap:10px}
+  .stat{
+    padding:12px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  }
+  .stat b{display:block;font-size:12px;color:var(--muted);font-weight:950;letter-spacing:.2px}
+  .stat span{display:block;font-size:16px;margin-top:4px;font-weight:950}
+  .stat small{display:block;color:var(--muted2);margin-top:4px;font-size:12px;line-height:1.35}
+
+  /* Modal */
+  .modalBack{
+    position:fixed; inset:0;
+    display:none;
+    background:rgba(0,0,0,.62);
+    align-items:center;justify-content:center;
+    padding:18px; z-index:99;
+  }
+  .modal{
+    width:min(820px, 96vw);
+    background:rgba(10,16,40,.96);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:24px;
+    padding:16px;
+    box-shadow:0 30px 100px rgba(0,0,0,.7);
+  }
+  .modalHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  .modalHead h3{margin:0;font-size:15px;letter-spacing:.2px}
+  .modalBody{color:var(--muted);font-size:13px;line-height:1.55}
+  .modalBody ul{margin:10px 0 0;padding-left:18px}
+  .modalBody li{margin:8px 0}
+  .toast{
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+    padding:10px 14px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(0,0,0,.60);
+    color:rgba(234,240,255,.92);
+    display:none; z-index:120;
+    font-size:12px;
+  }
+
+  .crisisBar{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    padding:10px 14px;
+    border-top:1px solid rgba(255,255,255,.14);
+    background:rgba(0,0,0,.55);
+    color:rgba(234,240,255,.92);
+    font-size:12px;
+    line-height:1.35;
+    z-index:140;
+    text-align:center;
+    backdrop-filter: blur(6px);
+  }
+  .crisisBar b{color:var(--ink)}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Brain PT — ECU Wellness (Offline)</h1>
+        <div class="sub">Rate → Drill → Log. Desk-ready. Private by default.</div>
+      </div>
+    </div>
+    <div class="topActions">
+      <button class="ghost" id="btnAbout">What this is</button>
+      <button class="ghost" id="btnReport">History</button>
+      <button class="ghost" id="btnCSV">Export CSV</button>
+      <button class="danger" id="btnReset">Reset</button>
+    </div>
+  </header>
+
+  <div class="stepbar" aria-label="Brain PT flow">
+    <div class="step active" id="step1">
+      <div class="num">1</div>
+      <div class="label"><b>Rate</b><span>How you are today</span></div>
+    </div>
+    <div class="step" id="step2">
+      <div class="num">2</div>
+      <div class="label"><b>Drill</b><span>5-minute rep</span></div>
+    </div>
+    <div class="step" id="step3">
+      <div class="num">3</div>
+      <div class="label"><b>Log</b><span>Save + review</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <main class="card" id="mainCard"></main>
+
+    <aside class="card" id="sidebarCard">
+      <h2>Today</h2>
+      <p>Offline wellness tool. No login. No cloud. Data stays on this device unless you export it.</p>
+      <div class="mini" id="sidebarMini"></div>
+      <div class="hr"></div>
+      <div class="footerNote">
+        Wellness training language: <b>rate → drill → log</b>. Not diagnosis. Not emergency response.
+        If you’re in immediate danger, use urgent channels.
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modalBack" id="modalBack" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modalHead">
+      <h3 id="modalTitle">Details</h3>
+      <button class="ghost" id="btnCloseModal">Close</button>
+    </div>
+    <div class="modalBody" id="modalBody"></div>
+    <div class="actions" style="justify-content:flex-end">
+      <button class="primary" id="btnCloseModal2">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+
+  let activeInterval = null;
+  function stopAllTimers(){
+    if (activeInterval){ clearInterval(activeInterval); activeInterval = null; }
+    if (state.drillRun) state.drillRun.running = false;
+  }
+
+  const KEY_LOGS = "brainpt_ecu_v1_logs";
+  const KEY_PLAN = "brainpt_ecu_v1_plan";
+  const INIT_KEY = "brainpt_ecu_clean_slate_v1";
+  if (!localStorage.getItem(INIT_KEY)) {
+    localStorage.removeItem(KEY_LOGS);
+    localStorage.removeItem(KEY_PLAN);
+    localStorage.setItem(INIT_KEY, "true");
+  }
+
+  function load(key, fallback){
+    try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+    catch{ return fallback; }
+  }
+  function save(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
+  }
+
+  function isoDate(d){
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth()+1).padStart(2,"0");
+    const dd = String(d.getDate()).padStart(2,"0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  function nowISO(){ return isoDate(new Date()); }
+  function fmtTime(sec){
+    sec = Math.max(0, Math.floor(sec));
+    const m = Math.floor(sec/60);
+    const s = sec % 60;
+    return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  }
+  function clamp(n,min,max){ return Math.max(min, Math.min(max, n)); }
+  function avg(arr){
+    const a = arr.filter(n => Number.isFinite(n));
+    if (!a.length) return 0;
+    return a.reduce((s,v)=>s+v,0)/a.length;
+  }
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, (c) => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[c]));
+  }
+  function ul(items){ return `<ul>${items.map(x=>`<li>${x}</li>`).join("")}</ul>`; }
+
+  function csvEscape(v){
+    const s = (v === null || v === undefined) ? "" : String(v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+    return s;
+  }
+  function downloadTextFile(filename, content, mime){
+    try{
+      const blob = new Blob([content], {type: mime || "text/plain;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 2000);
+    }catch(e){
+      toastMsg("Export failed (browser blocked downloads).");
+    }
+  }
+  function exportHistoryCSV(){
+    const logs = state.logs.slice().sort((a,b)=>a.ts-b.ts);
+    const headers = ["Date","Trigger","Sleep","Stress","Focus","Mood","Tension","Connection","Purpose","Drill","Protocol","Done","SkipReason","DurationSec"];
+    const rows = logs.map(row => ([
+      row.date || "",
+      row.trigger || "",
+      Number(row.sliders?.sleep ?? 0),
+      Number(row.sliders?.stress ?? 0),
+      Number(row.sliders?.focus ?? 0),
+      Number(row.sliders?.mood ?? 0),
+      Number(row.sliders?.tension ?? 0),
+      Number(row.sliders?.connection ?? 0),
+      Number(row.sliders?.purpose ?? 0),
+      row.drillTitle || row.drillId || "",
+      row.protocol || "",
+      row.completed ? "1" : "0",
+      row.skipReason || "",
+      Number(row.durationSec ?? 0)
+    ]));
+    const csv = [headers, ...rows].map(r => r.map(csvEscape).join(",")).join("\n");
+    downloadTextFile(`brain-pt-ecu_${state.today}.csv`, csv, "text/csv;charset=utf-8");
+    toastMsg("CSV exported.");
+  }
+
+  const state = {
+    view: 1,
+    today: nowISO(),
+    input: null,
+    drill: null,
+    drillRun: null,
+    logs: load(KEY_LOGS, [])
+  };
+
+  const modalBack = $("#modalBack");
+  const modalTitle = $("#modalTitle");
+  const modalBody  = $("#modalBody");
+  const toast = $("#toast");
+
+  function toastMsg(msg){
+    toast.textContent = msg;
+    toast.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=> toast.style.display="none", 1600);
+  }
+  function openModal(title, html){
+    modalTitle.textContent = title;
+    modalBody.innerHTML = html;
+    modalBack.style.display = "flex";
+  }
+  function closeModal(){ modalBack.style.display = "none"; }
+  $("#btnCloseModal").addEventListener("click", closeModal);
+  $("#btnCloseModal2").addEventListener("click", closeModal);
+  modalBack.addEventListener("click", (e)=>{ if (e.target === modalBack) closeModal(); });
+
+  const SLIDERS = [
+    {key:"sleep", label:"Sleep", icon:"🌙"},
+    {key:"stress", label:"Stress", icon:"⚡"},
+    {key:"focus", label:"Focus", icon:"🎯"},
+    {key:"mood", label:"Mood", icon:"🧠"},
+    {key:"tension", label:"Body tension", icon:"🧱"},
+    {key:"connection", label:"Connection", icon:"🫱🏽‍🫲🏽"},
+    {key:"purpose", label:"Purpose", icon:"🧭"},
+  ];
+  const TRIGGERS = ["Fatigue","Pressure","Distraction","Pain","Conflict","Hot-button topic","Motivation","Unknown"];
+
+  function mkDrill(id, title, protocol, steps){ return {id,title,protocol,minutes:5,steps}; }
+  function step(title, quick, detailsHtml){ return {title, quick, detailsHtml}; }
+
+  const DRILLS = [
+    mkDrill("ds_anchor","Anchor the system (5-sense scan)","downshift",[
+      step("Posture reset","Feet grounded. Shoulders drop. Jaw soft.",
+        ul(["Feet flat. Press heels 10%.","Unclench jaw.","Exhale and drop shoulders.","Soft gaze: steady, not blank."])),
+      step("5–4–3–2–1","5 see → 4 feel → 3 hear → 2 smell → 1 taste.",
+        ul(["Name objects, not stories.","Label sensations (chair, feet, air).","Label 3 sounds.","Smell 2 scents or 'neutral'.","Taste 1 thing or 'none'."])),
+      step("Long exhale","Exhale longer than inhale (3–4 in, 6–8 out).",
+        ul(["3 rounds.","On exhale: silently say “steady.”"])),
+      step("Micro-plan","Name 1 action you can do in 2 minutes.",
+        ul(["Make it a verb: Draft / Reply / Open / Outline.","Start immediately after the rep."])),
+    ]),
+    mkDrill("fc_sprint","Micro Sprint (focus rep)","focus",[
+      step("Target","Choose ONE tiny task for this rep.",
+        ul(["Keep it small: open file, 3 bullets, 1 email draft."])),
+      step("3 micro-moves","Write 3 moves: open → list → draft.",
+        ul(["If stuck: shrink the first move."])),
+      step("Do the first slice","Messy is allowed. Motion is the goal.",
+        ul(["Timer ends = you log what moved."])),
+      step("Start now","Begin before you leave the screen.",
+        ul(["No motivation required. Just the next action."])),
+    ]),
+    mkDrill("hb_pause","Hot-button pause protocol","hot-button",[
+      step("Don’t type yet","Hands off keyboard for 10 seconds.",
+        ul(["Buy control first."])),
+      step("Name the story","Write: “My brain is telling me ___.”",
+        ul(["Labeling reduces emotional hijack."])),
+      step("Two questions","What would change my mind? What’s a charitable explanation?",
+        ul(["Fast honesty check."])),
+      step("Choose mode","Delay / Clarify / Exit.",
+        ul(["Delay: save draft.","Clarify: ask one question.","Exit: step away from thread."])),
+    ]),
+    mkDrill("pn_reset","Neck + jaw desk reset","pain-safe",[
+      step("Jaw unlock","Tongue soft. Teeth separated.",
+        ul(["Exhale and let jaw hang 1mm."])),
+      step("Shoulder blade set","Down + back slightly (5 on / 5 off).",
+        ul(["Repeat 5 times."])),
+      step("Gentle range","Turn left/right slowly (stop before pain).",
+        ul(["2 turns each side.","2 gentle tilts each side."])),
+      step("Eyes lead","Eyes move first; head follows slightly.",
+        ul(["Left, then right. De-guards safely."])),
+    ]),
+    mkDrill("cn_ping","Connection ping","connection",[
+      step("Pick one person","Choose someone safe & steady.",
+        ul(["Friend, teammate, family, mentor."])),
+      step("Send one line","“Thinking of you. You good?”",
+        ul(["No overexplain required."])),
+      step("One real question","Ask one question and listen.",
+        ul(["“What’s one good thing today?”"])),
+      step("Stop scrolling","After you send: close the app/thread.",
+        ul(["Connection is deliberate."])),
+    ]),
+  ];
+
+  function scoreDrill(d, input){
+    const s = input.sliders;
+    let score = 10;
+
+    if (s.stress >= 4) score += (d.protocol === "downshift" || d.protocol === "hot-button") ? 8 : -1;
+    if (s.focus <= 2)  score += (d.protocol === "focus") ? 10 : -2;
+    if (s.sleep <= 2)  score += (d.protocol === "downshift" || d.protocol === "focus") ? 5 : -1;
+    if (s.tension >= 4)score += (d.protocol === "pain-safe" || d.protocol === "downshift") ? 6 : -1;
+    if (s.connection <= 2) score += (d.protocol === "connection") ? 9 : 0;
+
+    const trig = input.trigger;
+    if (trig === "Pain") score += (d.protocol === "pain-safe") ? 10 : -2;
+    if (trig === "Distraction") score += (d.protocol === "focus") ? 8 : -1;
+    if (trig === "Conflict" || trig === "Hot-button topic") score += (d.protocol === "hot-button") ? 10 : 0;
+
+    score += Math.random()*1.1;
+    return score;
+  }
+
+  function pickDrill(input){
+    const plan = load(KEY_PLAN, []);
+    const last14 = new Set(plan.slice(-14).map(x => x.drillId));
+    let pool = DRILLS.filter(d => !last14.has(d.id));
+    if (pool.length < 3) pool = DRILLS.slice();
+    return pool.map(d => ({d, s: scoreDrill(d, input)})).sort((a,b)=>b.s-a.s)[0].d;
+  }
+  function rememberDrill(date, drillId){
+    const plan = load(KEY_PLAN, []);
+    plan.push({date, drillId});
+    save(KEY_PLAN, plan.slice(-90));
+  }
+
+  const mainCard = $("#mainCard");
+  const sidebar = $("#sidebarMini");
+
+  function withinDays(iso, days){
+    const now = new Date();
+    const d = new Date(iso + "T00:00:00");
+    const diff = (now - d) / (1000*60*60*24);
+    return diff >= 0 && diff < days;
+  }
+  function calcStreak(logs){
+    const dates = new Set(logs.map(x => x.date));
+    let s = 0;
+    const d0 = new Date();
+    for (let i=0;i<365;i++){
+      const d = new Date(d0); d.setDate(d0.getDate()-i);
+      const iso = isoDate(d);
+      if (dates.has(iso)) s++; else break;
+    }
+    return s;
+  }
+  function drillTitle(id){
+    const d = DRILLS.find(x => x.id === id);
+    return d ? d.title : (id || "—");
+  }
+
+  function renderSidebar(){
+    const logs = state.logs.slice().sort((a,b)=>b.ts-a.ts);
+    const todayLogs = logs.filter(x => x.date === state.today);
+    const last = logs[0];
+
+    const streak = calcStreak(logs);
+    const completedToday = todayLogs.some(x => x.completed === true);
+
+    const avg7 = logs.filter(x => withinDays(x.date, 7));
+    const sleep7 = avg(avg7.map(x=>x.sliders?.sleep ?? 0)).toFixed(1);
+    const stress7 = avg(avg7.map(x=>x.sliders?.stress ?? 0)).toFixed(1);
+    const mood7 = avg(avg7.map(x=>x.sliders?.mood ?? 0)).toFixed(1);
+
+    sidebar.innerHTML = `
+      <div class="stat">
+        <b>Status</b>
+        <span>${completedToday ? "✅ Logged today" : "No log today"}</span>
+        <small>${state.today}</small>
+      </div>
+      <div class="stat">
+        <b>Streak</b>
+        <span>${streak} day${streak===1?"":"s"}</span>
+        <small>Days with any log.</small>
+      </div>
+      <div class="stat">
+        <b>7-day averages</b>
+        <span>Sleep ${sleep7} • Stress ${stress7} • Mood ${mood7}</span>
+        <small>0–5 scale. Patterns, not grades.</small>
+      </div>
+      <div class="stat">
+        <b>Last drill</b>
+        <span>${last ? escapeHtml(drillTitle(last.drillId)) : "—"}</span>
+        <small>${last ? new Date(last.ts).toLocaleString() : "No history yet."}</small>
+      </div>
+    `;
+  }
+
+  function setStepActive(n){
+    $("#step1").classList.toggle("active", n===1);
+    $("#step2").classList.toggle("active", n===2);
+    $("#step3").classList.toggle("active", n===3);
+  }
+
+  function render(){
+    stopAllTimers();
+    renderSidebar();
+    if (state.view === 1) { setStepActive(1); renderRate(); }
+    else if (state.view === 2) { setStepActive(2); renderDrill(); }
+    else if (state.view === 3) { setStepActive(3); renderLog(); }
+    else { setStepActive(1); renderReport(); }
+  }
+
+  function sliderRow(item, initialVal){
+    return `
+      <div class="kv">
+        <div class="left">
+          <div class="icon" aria-hidden="true">${item.icon}</div>
+          <div class="name">${escapeHtml(item.label)}</div>
+        </div>
+        <input type="range" id="${item.key}" min="0" max="5" step="1" value="${Number(initialVal)}" aria-label="${escapeHtml(item.label)} slider"/>
+        <div class="val" id="${item.key}_val">${Number(initialVal)}</div>
+      </div>
+    `;
+  }
+
+  function renderRate(){
+    const defaults = {
+      sliders:{sleep:3, stress:2, focus:3, mood:3, tension:2, connection:3, purpose:3},
+      trigger:"Unknown",
+      note:""
+    };
+    const existingToday = state.logs.some(x => x.date === state.today);
+    const header = existingToday
+      ? "You already logged today. You can run another rep (it will add a new entry)."
+      : "Rate your state. You’ll get a 5-minute desk drill matched to today’s trigger.";
+
+    mainCard.innerHTML = `
+      <h2>Rate your state</h2>
+      <p>${escapeHtml(header)}</p>
+
+      <div id="sliders"></div>
+
+      <div class="hr"></div>
+
+      <div class="row">
+        <div style="flex:1; min-width:260px">
+          <div style="font-size:12px;color:var(--muted2);font-weight:950;margin:0 0 6px">What’s triggering you right now?</div>
+          <select id="trigger">
+            ${TRIGGERS.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="actions" style="margin-top:0">
+          <button class="ghost" id="btnGoReport">View history</button>
+          <button class="primary" id="btnNext">Next: get my drill</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="font-size:12px;color:var(--muted2);font-weight:950;margin:0 0 6px">Optional note (private)</div>
+        <textarea id="note" placeholder="One line. Example: 'Short sleep + tense meeting.'"></textarea>
+      </div>
+
+      <div class="footerNote">
+        Desk rule: no “go take a walk” assumptions. You can do this in an office.
+      </div>
+    `;
+
+    const slidersEl = $("#sliders");
+    const values = {...defaults.sliders};
+    SLIDERS.forEach(item => slidersEl.insertAdjacentHTML("beforeend", sliderRow(item, values[item.key])));
+
+    SLIDERS.forEach(item => {
+      const r = $(`#${item.key}`), v = $(`#${item.key}_val`);
+      r.addEventListener("input", () => { values[item.key] = Number(r.value); v.textContent = String(values[item.key]); }, {passive:true});
+    });
+
+    $("#btnGoReport").addEventListener("click", () => { state.view = 4; render(); });
+
+    $("#btnNext").addEventListener("click", () => {
+      state.input = {
+        date: state.today,
+        ts: Date.now(),
+        sliders: {...values},
+        trigger: $("#trigger").value,
+        note: ($("#note").value || "").trim()
+      };
+      state.drill = pickDrill(state.input);
+      state.drillRun = { startedAt:null, remainingSec: 5*60, running:false };
+      rememberDrill(state.today, state.drill.id);
+      state.view = 2;
+      toastMsg("Drill assigned.");
+      render();
+    });
+  }
+
+  function renderDrill(){
+    if (!state.input || !state.drill){ state.view = 1; render(); return; }
+    const d = state.drill;
+
+    mainCard.innerHTML = `
+      <h2>Your drill</h2>
+      <p>Click each card for “how-to.” Timer = the rep.</p>
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:260px">
+          <div class="kv" style="margin-bottom:10px">
+            <div class="left">
+              <div class="icon">🟣</div>
+              <div>
+                <div class="name">Recap</div>
+                <div style="font-size:12px;color:var(--muted2);font-weight:850;margin-top:2px">
+                  Trigger: <b>${escapeHtml(state.input.trigger)}</b>
+                </div>
+              </div>
+            </div>
+            <span class="pill"><b style="color:var(--ink)">Protocol:</b> ${escapeHtml(d.protocol)}</span>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <span class="pill"><b style="color:var(--ink)">Drill:</b> ${escapeHtml(d.title)}</span>
+            <span class="pill">5:00 rep</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="bigTimer" id="timer">05:00</div>
+          <div class="timerHint" id="timerHint">Press Start.</div>
+          <div class="actions" style="justify-content:flex-end">
+            <button class="ghost" id="btnSwap">Swap</button>
+            <button class="primary" id="btnStart">Start</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="cards" id="cards"></div>
+
+      <div class="actions">
+        <button class="ghost" id="btnBack">Back</button>
+        <button class="primary" id="btnDone">Done → Log</button>
+      </div>
+
+      <div class="footerNote">
+        Default if activated: <b>delay</b> before responding to anything high-stakes.
+      </div>
+    `;
+
+    const cards = $("#cards");
+    d.steps.forEach((st, idx) => {
+      const el = document.createElement("div");
+      el.className = "stepCard";
+      el.innerHTML = `
+        <div class="badge">${idx+1}</div>
+        <div class="stepText">
+          <b>${escapeHtml(st.title)}</b>
+          <span>${escapeHtml(st.quick)}</span>
+        </div>`;
+      el.addEventListener("click", () => {
+        openModal(st.title, `<p><b>${escapeHtml(st.quick)}</b></p>${st.detailsHtml}<p style="opacity:.85;margin-top:10px">80% effort. Clean > intense.</p>`);
+      });
+      cards.appendChild(el);
+    });
+
+    const timerEl = $("#timer");
+    const hintEl = $("#timerHint");
+    timerEl.textContent = fmtTime(state.drillRun.remainingSec);
+
+    function startTimer(){
+      if (state.drillRun.running) return;
+      stopAllTimers();
+      state.drillRun.running = true;
+      state.drillRun.startedAt = Date.now();
+
+      $("#btnStart").textContent = "Running…";
+      $("#btnStart").classList.remove("primary");
+      $("#btnStart").classList.add("ghost");
+      hintEl.textContent = "Complete steps in order. Timer counts down.";
+
+      activeInterval = setInterval(() => {
+        if (!state.drillRun.running) return;
+        const elapsed = Math.floor((Date.now() - state.drillRun.startedAt)/1000);
+        const remain = clamp(5*60 - elapsed, 0, 5*60);
+        state.drillRun.remainingSec = remain;
+        timerEl.textContent = fmtTime(remain);
+        if (remain <= 0){
+          stopAllTimers();
+          hintEl.textContent = "Time. Log the rep.";
+          toastMsg("Rep complete. Log it.");
+        }
+      }, 1000);
+    }
+
+    $("#btnStart").addEventListener("click", startTimer);
+
+    $("#btnSwap").addEventListener("click", () => {
+      stopAllTimers();
+      state.drill = pickDrill(state.input);
+      state.drillRun = { startedAt:null, remainingSec: 5*60, running:false };
+      rememberDrill(state.today, state.drill.id);
+      toastMsg("Swapped drill.");
+      render();
+    });
+
+    $("#btnBack").addEventListener("click", () => { stopAllTimers(); state.view = 1; render(); });
+    $("#btnDone").addEventListener("click", () => { stopAllTimers(); state.view = 3; render(); });
+  }
+
+  function saveSession(completed, skipReason, durationSec){
+    const afterNote = ($("#afterNote") ? ($("#afterNote").value || "").trim() : "");
+    const entry = {
+      date: state.today,
+      ts: Date.now(),
+      sliders: state.input.sliders,
+      trigger: state.input.trigger,
+      note: state.input.note || "",
+      afterNote,
+      drillId: state.drill.id,
+      drillTitle: state.drill.title,
+      protocol: state.drill.protocol,
+      completed: !!completed,
+      skipReason: skipReason || null,
+      durationSec: Number(durationSec || 0)
+    };
+    state.logs.push(entry);
+    save(KEY_LOGS, state.logs);
+  }
+
+  function resetSessionToHome(){
+    state.input = null; state.drill = null; state.drillRun = null;
+    state.view = 1;
+    render();
+  }
+
+  function renderLog(){
+    if (!state.input || !state.drill){ state.view = 1; render(); return; }
+
+    const d = state.drill;
+    const remain = state.drillRun ? state.drillRun.remainingSec : 5*60;
+    const durationSec = clamp(5*60 - remain, 0, 5*60);
+
+    mainCard.innerHTML = `
+      <h2>Log</h2>
+      <p>Did you complete the rep? Add a short note if useful.</p>
+
+      <div class="kv">
+        <div class="left">
+          <div class="icon">🟡</div>
+          <div>
+            <div class="name">${escapeHtml(d.title)}</div>
+            <div style="font-size:12px;color:var(--muted2);font-weight:850;margin-top:2px">
+              Duration: <span style="font-family:var(--mono);color:var(--ink)">${fmtTime(durationSec)}</span>
+              • Trigger: <b>${escapeHtml(state.input.trigger)}</b>
+            </div>
+          </div>
+        </div>
+        <span class="pill">Local</span>
+      </div>
+
+      <div style="margin-top:10px">
+        <div style="font-size:12px;color:var(--muted2);font-weight:950;margin:0 0 6px">Optional after-note (what changed?)</div>
+        <textarea id="afterNote" placeholder="Example: 'Stress dropped from 4 → 3. Steadier.'"></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="btnComplete">✅ Completed</button>
+        <button class="ghost" id="btnSkip">⏭ Skipped</button>
+        <button class="ghost" id="btnToReport">View history</button>
+        <button class="ghost" id="btnHome">Home</button>
+      </div>
+
+      <div id="skipBox" style="display:none;margin-top:10px">
+        <div style="font-size:12px;color:var(--muted2);font-weight:950;margin:0 0 6px">Why skipped?</div>
+        <div class="actions">
+          ${["Time","Too activated","Didn’t fit desk","Forgot","Other"].map(r => `<button class="ghost skipReason" data-r="${escapeHtml(r)}">${escapeHtml(r)}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="footerNote">
+        Logging is the product. Drills are reps. History shows patterns.
+      </div>
+    `;
+
+    $("#btnHome").addEventListener("click", () => resetSessionToHome());
+    $("#btnToReport").addEventListener("click", () => { saveSession(true, null, durationSec); state.view = 4; render(); });
+    $("#btnComplete").addEventListener("click", () => { saveSession(true, null, durationSec); toastMsg("Logged."); resetSessionToHome(); });
+    $("#btnSkip").addEventListener("click", () => { $("#skipBox").style.display = "block"; });
+
+    document.querySelectorAll(".skipReason").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const reason = btn.getAttribute("data-r") || "Other";
+        saveSession(false, reason, durationSec);
+        toastMsg("Logged (skipped).");
+        resetSessionToHome();
+      });
+    });
+  }
+
+  function renderReport(){
+    const logs = state.logs.slice().sort((a,b)=>b.ts-a.ts);
+    const last30 = logs.filter(x => withinDays(x.date, 30));
+    const completionRate = last30.length ? Math.round((last30.filter(x=>x.completed).length / last30.length)*100) : 0;
+
+    mainCard.innerHTML = `
+      <h2>History</h2>
+      <p>Trend view. Export CSV to analyze patterns.</p>
+
+      <div class="row">
+        <div class="pill"><b style="color:var(--ink)">30d completion:</b> ${completionRate}%</div>
+        <div class="actions" style="margin-top:0">
+          <button class="ghost" id="btnBackHome">Home</button>
+          <button class="primary" id="btnCSV2">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div style="overflow:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <thead>
+            <tr>
+              ${["Date","Trigger","Sleep","Stress","Focus","Mood","Tension","Conn","Purpose","Drill","Done"].map(h => `
+                <th style="text-align:left;padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.12);color:var(--muted);white-space:nowrap">${h}</th>
+              `).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${logs.map(row => `
+              <tr>
+                <td style="padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap">${escapeHtml(row.date)}</td>
+                <td style="padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap">${escapeHtml(row.trigger || "—")}</td>
+                ${["sleep","stress","focus","mood","tension","connection","purpose"].map(k => `
+                  <td style="padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono)">${Number(row.sliders?.[k] ?? 0)}</td>
+                `).join("")}
+                <td style="padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);min-width:220px">
+                  <b>${escapeHtml(row.drillTitle || row.drillId)}</b><br/>
+                  <span style="color:var(--muted2)">${escapeHtml(row.protocol || "")}</span>
+                </td>
+                <td style="padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap">
+                  ${row.completed ? "✅" : "—"}
+                  ${row.skipReason ? `<span style="color:var(--muted2)"> (${escapeHtml(row.skipReason)})</span>` : ""}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    $("#btnBackHome").addEventListener("click", () => { state.view = 1; render(); });
+    $("#btnCSV2").addEventListener("click", () => exportHistoryCSV());
+  }
+
+  $("#btnAbout").addEventListener("click", () => {
+    openModal("What this is", `
+      <p><b>Brain PT — ECU Wellness</b> is a tiny daily reset: rate your state, do one short desk drill, then log it.</p>
+      ${ul([
+        "Step 1: Rate (sleep, stress, focus, mood, tension, connection, purpose).",
+        "Step 2: Drill (5 minutes).",
+        "Step 3: Log (patterns over time)."
+      ])}
+      <p style="opacity:.9"><b>Privacy:</b> runs offline. Data stays in this browser unless you export it.</p>
+    `);
+  });
+  $("#btnReport").addEventListener("click", () => { state.view = 4; render(); });
+  $("#btnCSV").addEventListener("click", () => exportHistoryCSV());
+  $("#btnReset").addEventListener("click", () => {
+    const ok = confirm("Reset all Brain PT data on this device?");
+    if (!ok) return;
+    stopAllTimers();
+    localStorage.removeItem(KEY_LOGS);
+    localStorage.removeItem(KEY_PLAN);
+    state.logs = [];
+    resetSessionToHome();
+    toastMsg("Data reset.");
+  });
+
+  $("#step1").addEventListener("click", () => { stopAllTimers(); state.view = 1; render(); });
+  $("#step2").addEventListener("click", () => { stopAllTimers(); state.drill ? (state.view = 2, render()) : toastMsg("Rate your state first."); });
+  $("#step3").addEventListener("click", () => { stopAllTimers(); state.drill ? (state.view = 3, render()) : toastMsg("Do a drill first."); });
+
+  render();
+})();</script>
+
+<div class="crisisBar" role="note" aria-label="Crisis support">
+  If you’re in the U.S. and in crisis or considering self-harm: call or text <b>988</b>. If there is immediate danger, call emergency services.
+</div>
+
+</body>
+</html>
